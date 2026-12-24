@@ -50,3 +50,15 @@ test('only upcoming scheduled fixtures are returned',()=>{
     fixture('Future','2026-12-24T12:00:00Z','NS')
   ],now).map(x=>x.homeTeam),['Future']);
 });
+
+import { validateCombinations } from '../services/aiService.ts';
+test('maps stable IDs to actual fixture names and recomputes totals',()=>{
+  const fixtures = ['Team A','Team B','Team C'].map(homeTeam=>({homeTeam,awayTeam:'Opposition',time:'20:00',league:'Test'}));
+  const items = [1,2,3].map(matchId=>({matchId,bet:'Test',odds:1.45}));
+  const combos=validateCombinations({combinations:[{matches:items,totalOdds:'999'}]}, fixtures,20,3);
+  assert.equal(combos.length,1);
+  assert.equal(combos[0].matches[0].match,'Team A vs Opposition');
+  assert.equal(combos[0].totalOdds,'3.05');
+  assert.equal(validateCombinations({combinations:[{matches:[items[0],items[0],items[2]]}]},fixtures,20,3).length,0);
+  assert.equal(validateCombinations({combinations:[{matches:[items[0],items[1],{...items[2],matchId:99}]}]},fixtures,20,3).length,0);
+});
