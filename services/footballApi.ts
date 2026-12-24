@@ -1,108 +1,40 @@
-import { RealMatch } from "../types/betting";
+import type { RealMatch } from "../types/betting";
 
+const TOP_LEAGUE_IDS = new Set([39, 140, 61, 78, 135, 2, 3, 848, 45, 143, 66, 81, 137]);
 
-const TOP_LEAGUE_IDS = [39, 140, 61, 78, 135, 2, 3, 848, 45, 143, 66, 81, 137];
+type Fixture = {
+  fixture: { date: string; status: { short: string } };
+  teams: { home: { name: string }; away: { name: string } };
+  league: { id: number; name: string };
+};
 
-const TOP_CLUBS = [
-  'Arsenal', 'Manchester City', 'Liverpool', 'Manchester United', 'Chelsea', 'Tottenham', 'Newcastle',
-  'Real Madrid', 'Barcelona', 'Atletico Madrid', 'Sevilla', 'Real Sociedad',
-  'PSG', 'Marseille', 'Lyon', 'Monaco', 'Lille', 'Nice', 'Lens',
-  'Bayern Munich', 'Dortmund', 'RB Leipzig', 'Bayer Leverkusen', 'Union Berlin',
-  'Inter', 'AC Milan', 'Juventus', 'Napoli', 'Roma', 'Lazio', 'Atalanta'
-];
-
-export async function fetchRealMatches(): Promise<RealMatch[]> {
-  const today = new Date();
-  const dateStr = today.toISOString().split('T')[0];
-  
-  const response = await fetch(`/api/football?date=${dateStr}`);
-
-  if (!response.ok) {
-    throw new Error('Erreur API-Football');
-  }
-
-  const data = await response.json();
-  
-  if (!data.response || data.response.length === 0) {
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    const tomorrowStr = tomorrow.toISOString().split('T')[0];
-    
-    const responseTomorrow = await fetch(`/api/football?date=${tomorrowStr}`);
-    
-    if (responseTomorrow.ok) {
-      const dataTomorrow = await responseTomorrow.json();
-      if (dataTomorrow.response && dataTomorrow.response.length > 0) {
-        data.response = dataTomorrow.response;
-      }
-    }
-    
-    if (!data.response || data.response.length === 0) {
-      throw new Error('Aucun match trouvé');
-    }
-  }
-
-  const matches: RealMatch[] = data.response
-    .filter((fixture: any) => TOP_LEAGUE_IDS.includes(fixture.league.id))
-    .map((fixture: any) => {
-      const kickoffDate = new Date(fixture.fixture.date);
-      const hours = kickoffDate.getHours().toString().padStart(2, '0');
-      const minutes = kickoffDate.getMinutes().toString().padStart(2, '0');
-      
-      const homeTeam = fixture.teams.home.name;
-      const awayTeam = fixture.teams.away.name;
-      
-      const popularityScore = 
-        (TOP_CLUBS.some(club => homeTeam.includes(club)) ? 1 : 0) +
-        (TOP_CLUBS.some(club => awayTeam.includes(club)) ? 1 : 0);
-      
-      return {
-        homeTeam,
-        awayTeam,
-        time: `${hours}:${minutes}`,
-        league: fixture.league.name,
-        popularityScore
-      };
-    })
-    .sort((a: any, b: any) => b.popularityScore - a.popularityScore)
+export function upcomingMatches(fixtures: Fixture[], now: number): RealMatch[] {
+  return fixtures.filter(f => f.fixture?.status?.short === 'NS' &&
+      Date.parse(f.fixture.date) > now &&
+      f.teams?.home?.name && f.teams?.away?.name && f.league?.name)
+    .sort((a, b) => Number(TOP_LEAGUE_IDS.has(b.league.id)) - Number(TOP_LEAGUE_IDS.has(a.league.id)) ||
+      Date.parse(a.fixture.date) - Date.parse(b.fixture.date))
     .slice(0, 20)
-    .map(({ popularityScore, ...match }: any) => match);
-
-  if (matches.length === 0) {
-    const anyMatches: RealMatch[] = data.response
-      .slice(0, 15)
-      .map((fixture: any) => {
-        const kickoffDate = new Date(fixture.fixture.date);
-        const hours = kickoffDate.getHours().toString().padStart(2, '0');
-        const minutes = kickoffDate.getMinutes().toString().padStart(2, '0');
-        
-        return {
-          homeTeam: fixture.teams.home.name,
-          awayTeam: fixture.teams.away.name,
-          time: `${hours}:${minutes}`,
-          league: fixture.league.name
-        };
-      });
-    
-    if (anyMatches.length > 0) {
-      return anyMatches;
-    }
-    
-    throw new Error('Aucun match disponible');
-  }
-
-  return matches;
+    .map(f => ({
+      homeTeam: f.teams.home.name,
+      awayTeam: f.teams.away.name,
+      time: new Date(f.fixture.date).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }),
+      league: f.league.name
+    }));
 }
 
-export function getDemoMatches(): RealMatch[] {
-  return [
-    { homeTeam: 'Arsenal', awayTeam: 'Manchester United', time: '18:30', league: 'Premier League' },
-    { homeTeam: 'PSG', awayTeam: 'Marseille', time: '21:00', league: 'Ligue 1' },
-    { homeTeam: 'Bayern Munich', awayTeam: 'Dortmund', time: '20:30', league: 'Bundesliga' },
-    { homeTeam: 'Real Madrid', awayTeam: 'Barcelona', time: '21:00', league: 'La Liga' },
-    { homeTeam: 'Inter Milan', awayTeam: 'Juventus', time: '20:45', league: 'Serie A' },
-    { homeTeam: 'Liverpool', awayTeam: 'Chelsea', time: '16:00', league: 'Premier League' },
-    { homeTeam: 'Manchester City', awayTeam: 'Tottenham', time: '17:30', league: 'Premier League' },
-    { homeTeam: 'Lyon', awayTeam: 'Monaco', time: '19:00', league: 'Ligue 1' }
-  ];
+export async function fetchRealMatches(): Promise<RealMatch[]> {
+  const now = Date.now();
+  const matches: RealMatch[] = [];
+  for (const offset of [0, 1]) {
+    const date = new Date(now + offset * 86400000).toISOString().slice(0, 10);
+    const response = await fetch(`/api/football?date=${date}`, { signal: AbortSignal.timeout(12000) });
+    const data = await response.json().catch(() => null);
+    if (!response.ok || !Array.isArray(data?.response) || Object.keys(data?.errors ?? {}).length > 0) {
+      throw new Error('Les matchs réels sont temporairement indisponibles.');
+    }
+    matches.push(...upcomingMatches(data.response, now));
+    if (matches.length >= 3) return matches.slice(0, 20);
+  }
+  throw new Error('Pas assez de matchs à venir aujourd’hui ou demain.');
 }

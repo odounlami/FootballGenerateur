@@ -1,51 +1,16 @@
 import { NextResponse } from 'next/server';
+import { completeJson, validMessages } from '../../../../services/groq';
+
+export const maxDuration = 45;
 
 export async function POST(req: Request) {
-  try {
-    const body = await req.json();
-    
-    if (!process.env.GROQ_API_KEY) {
-      return NextResponse.json(
-        { error: 'Clé Groq non configurée' },
-        { status: 500 }
-      );
-    }
-    
-    console.log('⚡ Appel à Groq API...');
-    
-    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${process.env.GROQ_API_KEY}`,
-      },
-      body: JSON.stringify({
-        model: 'llama-3.3-70b-versatile', // Meilleur modèle gratuit
-        messages: body.messages,
-        temperature: body.temperature || 0.7,
-        max_tokens: body.max_tokens || 2000,
-      })
-    });
-
-    if (!res.ok) {
-      const errorData = await res.json().catch(() => ({}));
-      console.error('❌ Erreur Groq:', errorData);
-      return NextResponse.json(
-        { error: errorData.error?.message || 'Erreur Groq API' },
-        { status: res.status }
-      );
-    }
-
-    const data = await res.json();
-    console.log('✅ Réponse Groq reçue');
-    
-    return NextResponse.json(data);
-    
-  } catch (error) {
-    console.error('Erreur serveur Groq:', error);
-    return NextResponse.json(
-      { error: 'Erreur serveur interne' },
-      { status: 500 }
-    );
+  const body = await req.json().catch(() => null);
+  if (!validMessages(body?.messages)) {
+    return NextResponse.json({ error: 'Requête invalide.' }, { status: 400 });
   }
+  if (!process.env.GROQ_API_KEY) {
+    return NextResponse.json({ error: 'Le service IA est mal configuré.' }, { status: 503 });
+  }
+  const result = await completeJson(body.messages, process.env.GROQ_API_KEY, process.env.GROQ_MODEL);
+  return NextResponse.json(result.data ?? { error: result.error }, { status: result.status });
 }

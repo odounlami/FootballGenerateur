@@ -6,7 +6,7 @@ import { Sparkles, AlertCircle, Check } from 'lucide-react';
 
 import CombinationCard from './CombinationCard';
 import { Combination, RealMatch } from '../types/betting';
-import { fetchRealMatches, getDemoMatches } from '../services/footballApi';
+import { fetchRealMatches } from '../services/footballApi';
 import { generateCombinationsWithAI } from '../services/aiService';
 
 
@@ -28,12 +28,12 @@ export default function BetGenerator() {
     const budgetNum = parseFloat(budget);
     const oddsNum = parseFloat(targetOdds);
 
-    if (budgetNum <= 0 || budgetNum > 1000) {
+    if (!Number.isFinite(budgetNum) || budgetNum < 1 || budgetNum > 1000) {
       setError('Budget doit être entre 1€ et 1000€');
       return;
     }
 
-    if (oddsNum < 2.0 || oddsNum > 50.0) {
+    if (!Number.isFinite(oddsNum) || oddsNum < 2.0 || oddsNum > 50.0) {
       setError('Cote cible doit être entre 2.0 et 50.0');
       return;
     }
@@ -41,20 +41,12 @@ export default function BetGenerator() {
     setLoading(true);
     setError('');
     setCombinations([]);
+    setMatchesFound([]);
 
     try {
       setFetchingMatches(true);
-      let realMatches: RealMatch[];
-
-      try {
-        realMatches = await fetchRealMatches();
-        setMatchesFound(realMatches);
-      } catch (err) {
-        console.log('Erreur API-Football, utilisation matchs démo');
-        realMatches = getDemoMatches();
-        setMatchesFound(realMatches);
-      }
-      
+      const realMatches = await fetchRealMatches();
+      setMatchesFound(realMatches);
       setFetchingMatches(false);
 
       if (realMatches.length === 0) {
@@ -84,14 +76,14 @@ export default function BetGenerator() {
 
   return (
     <div className="max-w-4xl mx-auto">
-      <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-8 mb-8 border border-white/20">
+      <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-4 sm:p-8 mb-8 border border-white/20">
         <h2 className="text-3xl font-bold text-white mb-6">Générateur de Combinés IA</h2>
         
         <div className="mb-6 bg-blue-500/20 border border-blue-500/50 rounded-lg p-4">
           <div className="flex gap-2 items-start">
             <AlertCircle className="w-5 h-5 text-blue-400 flex-shrink-0 mt-0.5" />
             <div className="text-sm text-blue-200">
-              <strong>Mode actuel :</strong> ✅ API-Football activée (matchs réels des top clubs)
+              <strong>Mode actuel :</strong> matchs à venir via API-Football. Les cotes sont simulées par l’IA, pas fournies par un bookmaker. Aucun résultat n’est garanti.
             </div>
           </div>
         </div>
@@ -110,8 +102,9 @@ export default function BetGenerator() {
         
         <div className="grid md:grid-cols-2 gap-6 mb-6">
           <div>
-            <label className="block text-white mb-2 font-medium">Budget (€)</label>
+            <label htmlFor="budget" className="block text-white mb-2 font-medium">Budget (€)</label>
             <input
+              id="budget"
               type="number"
               value={budget}
               onChange={(e) => setBudget(e.target.value)}
@@ -124,8 +117,9 @@ export default function BetGenerator() {
           </div>
           
           <div>
-            <label className="block text-white mb-2 font-medium">Cote Cible</label>
+            <label htmlFor="targetOdds" className="block text-white mb-2 font-medium">Cote Cible</label>
             <input
+              id="targetOdds"
               type="number"
               step="0.1"
               value={targetOdds}
@@ -140,7 +134,7 @@ export default function BetGenerator() {
         </div>
 
         {error && (
-          <div className="mb-4 p-4 bg-red-500/20 border border-red-500/50 rounded-lg text-red-200 flex items-start gap-2">
+          <div role="alert" className="mb-4 p-4 bg-red-500/20 border border-red-500/50 rounded-lg text-red-200 flex items-start gap-2">
             <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
             <span>{error}</span>
           </div>
@@ -159,7 +153,7 @@ export default function BetGenerator() {
           ) : loading ? (
             <>
               <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-              Génération IA... (peut prendre 5-10s)
+              Génération IA en cours…
             </>
           ) : (
             <>
