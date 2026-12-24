@@ -1,0 +1,21 @@
+name: CI
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: node --test tests/*.test.mjs
+      - run: npx eslint services/groq.ts services/footballApi.ts services/aiService.ts src/app/api/groq/route.ts src/app/api/football/route.ts components/BetGenerator.tsx components/CombinationCard.tsx components/LandingPage.tsx
+      - run: npm run build

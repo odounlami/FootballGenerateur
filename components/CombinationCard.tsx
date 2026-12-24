@@ -11,7 +11,7 @@ export default function CombinationCard({ combination }: Props) {
       <div className="flex justify-between items-start mb-4">
         <h3 className="text-2xl font-bold text-white">{combination.name}</h3>
         <div className="text-right">
-          <div className="text-sm text-purple-300">Cote totale</div>
+          <div className="text-sm text-purple-300">Cote totale simulée</div>
           <div className="text-3xl font-bold text-green-400">{combination.totalOdds}</div>
         </div>
       </div>
@@ -40,13 +40,13 @@ export default function CombinationCard({ combination }: Props) {
 
       <div className="border-t border-white/20 pt-4 mb-4">
         <div className="flex justify-between items-center text-lg">
-          <span className="text-white">Gain potentiel :</span>
+          <span className="text-white">Retour théorique :</span>
           <span className="text-green-400 font-bold text-2xl">{combination.potentialWin}</span>
         </div>
       </div>
 
       <div className="bg-purple-900/30 rounded-lg p-4">
-        <div className="text-sm text-purple-300 font-semibold mb-1">Analyse :</div>
+        <div className="text-sm text-purple-300 font-semibold mb-1">Analyse indicative :</div>
         <div className="text-purple-200 text-sm">{combination.analysis}</div>
       </div>
     </div>

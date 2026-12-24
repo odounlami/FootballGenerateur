@@ -17,18 +17,18 @@ export default function LandingPage({ onStart }: Props) {
               <span className="text-purple-200 text-sm font-medium">Propulsé par IA + API-Football</span>
             </div>
             
-            <h1 className="text-6xl md:text-7xl font-black text-white mb-6 leading-tight">
+            <h1 className="text-4xl sm:text-6xl md:text-7xl font-black text-white mb-6 leading-tight">
               Générez vos
-              <span className="bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent"> combinés gagnants</span>
+              <span className="bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent"> combinés simulés</span>
             </h1>
             
             <p className="text-xl text-gray-300 mb-12 leading-relaxed">
-              L&apos;IA utilise les vrais matchs du jour (API-Football) pour créer des combinés intelligents adaptés à votre budget
+              L&apos;IA utilise les matchs à venir (API-Football) pour créer des simulations. Les cotes ne proviennent pas d’un bookmaker.
             </p>
             
             <button
               onClick={onStart}
-              className="group bg-gradient-to-r from-purple-600 to-pink-600 text-white text-lg font-bold px-10 py-5 rounded-full hover:shadow-2xl hover:shadow-purple-500/50 hover:scale-105 transition-all inline-flex items-center gap-3"
+              className="group bg-gradient-to-r from-purple-600 to-pink-600 text-white text-lg font-bold px-5 sm:px-10 py-5 rounded-full hover:shadow-2xl hover:shadow-purple-500/50 hover:scale-105 transition-all inline-flex items-center gap-3"
             >
               Commencer maintenant
               <ChevronRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
@@ -54,9 +54,9 @@ export default function LandingPage({ onStart }: Props) {
             <div className="w-14 h-14 bg-gradient-to-br from-purple-500 to-pink-500 rounded-xl flex items-center justify-center mb-6">
               <TrendingUp className="w-7 h-7 text-white" />
             </div>
-            <h3 className="text-2xl font-bold text-white mb-4">Cotes Précises</h3>
+            <h3 className="text-2xl font-bold text-white mb-4">Cotes simulées</h3>
             <p className="text-gray-300 leading-relaxed">
-              Calcul exact pour atteindre votre cote cible (±0.8)
+              Estimation indicative autour de votre cote cible
             </p>
           </div>
 
@@ -83,10 +83,10 @@ export default function LandingPage({ onStart }: Props) {
           <div className="grid md:grid-cols-2 gap-6">
             {[
               'Matchs du jour analysés',
-              'Cotes calculées précisément',
+              'Cotes indicatives, non vérifiées',
               'Interface simple et rapide',
-              'Génération IA instantanée',
-              '3 stratégies par génération',
+              'Génération assistée par IA',
+              'Jusqu’à 3 simulations',
               '100% gratuit sans inscription'
             ].map((benefit, idx) => (
               <div key={idx} className="flex items-center gap-4 bg-white/5 backdrop-blur-sm rounded-xl p-4 border border-white/10">
@@ -104,7 +104,7 @@ export default function LandingPage({ onStart }: Props) {
       <div className="container mx-auto px-4 py-20">
         <div className="max-w-4xl mx-auto bg-gradient-to-r from-purple-600 to-pink-600 rounded-3xl p-12 text-center">
           <h2 className="text-4xl md:text-5xl font-black text-white mb-6">
-            Prêt à gagner ?
+            Prêt à essayer ?
           </h2>
           <p className="text-xl text-white/90 mb-8">
             Testez le générateur maintenant
